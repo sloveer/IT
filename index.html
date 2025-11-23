@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NRU IT 22 - Authentication & Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Major+Mono+Display&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Global Variables and Defaults */
+        :root {
+            --glow-color: #00ff00; 
+            --text-color: #ffffff; 
+            --dark-background: #0a0a0a;
+            --heart-color: #DE6262; /* لون نبضات القلب الأحمر */
+            --dasharray: 814; /* قيمة الـ dasharray من الكود الأصلي */
+        }
+        
+        body {
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start; 
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding-top: 5vh; 
+            background-color: var(--dark-background);
+            color: var(--text-color);
+            font-family: 'Share Tech Mono', monospace; 
+            overflow-x: hidden;
+            text-align: center;
+            transition: background-color 0.5s;
+        }
+
+        /* ------------------------------------- */
+        /* SECTION 1: AUTHENTICATION STYLES (Unchanged) */
+        /* ------------------------------------- */
+
+        .auth-section {
+            display: flex; 
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            transition: opacity 0.5s, transform 0.5s;
+        }
+
+        .logo-container {
+            width: 100%;
+            max-width: 300px;
+            margin-bottom: 30px;
+        }
+
+        .logo-container img {
+            width: 100%;
+            height: auto;
+            border-radius: 8px; 
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.1);
+        }
+
+        .auth-header {
+            margin-bottom: 60px; 
+            font-size: 1.1rem;
+            text-align: center;
+            letter-spacing: 1px;
+            color: var(--text-color);
+            overflow: hidden;
+            white-space: nowrap;
+            width: 0; 
+            border-right: 2px solid var(--text-color); 
+            animation: 
+                typing 5s steps(60, end) forwards,
+                blink-caret .75s step-end infinite;
+        }
+        
+        @media (max-width: 600px) {
+            .auth-header {
+                font-size: 0.8rem;
+                padding: 0 10px;
+            }
+        }
+
+        @keyframes typing { from { width: 0 } to { width: 100% } }
+        @keyframes blink-caret { from, to { border-color: transparent } 50% { border-color: var(--text-color); } }
+
+        /* Fingerprint Styles */
+        .fingerprint-container { position: relative; width: 120px; height: 120px; display: flex; justify-content: center; align-items: center; }
+        .fingerprint-button { position: relative; width: 100px; height: 100px; background: #1a1a1a; border: 2px solid var(--glow-color); border-radius: 50%; box-shadow: 0 0 15px var(--glow-color); cursor: pointer; overflow: hidden; transition: all 0.3s ease; z-index: 1; display: flex; justify-content: center; align-items: center; }
+        .fingerprint-svg { width: 70px; height: 70px; stroke: var(--glow-color); fill: none; z-index: 2; transition: stroke 0.3s ease; }
+        .fingerprint-svg path { stroke-dasharray: 50; stroke-dashoffset: 0; transition: stroke-dashoffset 0.5s ease; }
+        .scan-line { position: absolute; top: 0; left: 0; width: 100%; height: 4px; background: rgba(0, 255, 0, 0.6); box-shadow: 0 0 10px var(--glow-color); opacity: 0; transition: opacity 0.3s ease; z-index: 3; }
+        .glitch-overlay-h { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(90deg, transparent, rgba(0, 255, 0, 0.2), transparent); opacity: 0; transition: opacity 0.3s ease; z-index: 1; }
+        .glitch-overlay-v { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(0deg, transparent, rgba(0, 255, 0, 0.15), transparent); opacity: 0; transition: opacity 0.3s ease; z-index: 1; }
+        .glitch-distort { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 255, 0, 0.1); opacity: 0; transition: opacity 0.3s ease; z-index: 1; }
+        .ripple-effect { position: absolute; width: 0; height: 0; background: rgba(0, 255, 0, 0.3); border-radius: 50%; opacity: 0; z-index: 2; pointer-events: none; }
+        .binary-particles { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; }
+        .particle { position: absolute; color: var(--glow-color); font-size: 10px; opacity: 0; animation: particle-rise 1.2s linear infinite; }
+
+        /* Scanning State */
+        .fingerprint-button.scanning { background: rgba(0, 255, 0, 0.1); box-shadow: 0 0 25px var(--glow-color); transform: scale(1.05); }
+        .fingerprint-button.scanning .fingerprint-svg { stroke: #00cc00; }
+        .fingerprint-button.scanning .fingerprint-svg path:nth-child(1) { animation: scan-path-1 1.5s infinite linear; }
+        .fingerprint-button.scanning .fingerprint-svg path:nth-child(2) { animation: scan-path-2 1.5s infinite linear; }
+        .fingerprint-button.scanning .fingerprint-svg path:nth-child(3) { animation: scan-path-3 1.5s infinite linear; }
+        .fingerprint-button.scanning .scan-line { opacity: 1; animation: scan-move 1.5s infinite linear; }
+        .fingerprint-button.scanning .glitch-overlay-h { opacity: 1; animation: glitch-h 1s infinite; }
+        .fingerprint-button.scanning .glitch-overlay-v { opacity: 1; animation: glitch-v 0.8s infinite; }
+        .fingerprint-button.scanning .glitch-distort { opacity: 0.8; animation: glitch-distort 0.5s infinite; }
+
+        /* Fingerprint Animations */
+        @keyframes scan-path-1 { 0% { stroke-dashoffset: 50; } 50% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 50; } }
+        @keyframes scan-path-2 { 0% { stroke-dashoffset: 0; } 50% { stroke-dashoffset: 50; } 100% { stroke-dashoffset: 0; } }
+        @keyframes scan-path-3 { 0% { stroke-dashoffset: 25; } 50% { stroke-dashoffset: 75; } 100% { stroke-dashoffset: 25; } }
+        @keyframes scan-move { 0% { top: 0; } 100% { top: 100%; } }
+        @keyframes glitch-h { 0% { transform: translateX(-100%); } 20% { transform: translateX(100%) skewX(5deg); } 100% { transform: translateX(100%); } }
+        @keyframes glitch-v { 0% { transform: translateY(-100%); } 30% { transform: translateY(100%) skewY(3deg); } 100% { transform: translateY(100%); } }
+        @keyframes glitch-distort { 0% { transform: translate(0, 0); } 20% { transform: translate(-2px, 2px); } 40% { transform: translate(2px, -2px); } 60% { transform: translate(-1px, 1px); } 80% { transform: translate(1px, -1px); } 100% { transform: translate(0, 0); } }
+        @keyframes scanned-path { 0% { stroke-dashoffset: 0; opacity: 1; } 50% { stroke-dashoffset: 50; opacity: 0.8; } 100% { stroke-dashoffset: 0; opacity: 1; } }
+        @keyframes ripple { 0% { width: 0; height: 0; opacity: 1; } 100% { width: 120px; height: 120px; opacity: 0; } }
+        @keyframes particle-rise { 0% { opacity: 0; transform: translateY(100%) translateX(0); } 20% { opacity: 0.7; } 100% { opacity: 0; transform: translateY(-100%) translateX(10px); } }
+
+        .status-message { margin-top: 30px; font-size: 0.9rem; color: #555; transition: color 0.3s ease; }
+        .status-success { color: var(--glow-color) !important; text-shadow: 0 0 5px var(--glow-color); }
+        .status-failure { color: #ff4d4d !important; text-shadow: 0 0 5px #ff4d4d; }
+
+        /* ------------------------------------- */
+        /* SECTION 2: DASHBOARD STYLES */
+        /* ------------------------------------- */
+
+        .dashboard-section {
+            display: none; 
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            opacity: 0; 
+            transition: opacity 1s ease-in-out;
+            padding-top: 5vh;
+            padding-bottom: 20px; /* إضافة مسافة سفلية */
+        }
+
+        .dashboard-image-container {
+            width: 90%; 
+            max-width: 800px; 
+            margin-bottom: 50px;
+            border: 2px solid var(--glow-color); 
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.5); 
+            overflow: hidden;
+            border-radius: 8px;
+        }
+
+        .dashboard-image-container img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .glowing-header {
+            font-size: 2.5rem; 
+            font-weight: bold;
+            color: var(--glow-color);
+            text-shadow: 
+                0 0 5px rgba(0, 255, 0, 0.7),
+                0 0 10px rgba(0, 255, 0, 0.5),
+                0 0 20px rgba(0, 255, 0, 0.3); 
+            letter-spacing: 2px;
+            margin-bottom: 50px; /* مسافة بين النص ومخطط النبض */
+            padding: 10px;
+            animation: pulse-glow 2s infinite alternate;
+        }
+
+        @keyframes pulse-glow {
+            from { text-shadow: 0 0 5px var(--glow-color); }
+            to { text-shadow: 0 0 15px var(--glow-color), 0 0 30px rgba(0, 255, 0, 0.5); }
+        }
+
+        @media (max-width: 600px) {
+            .glowing-header {
+                font-size: 1.5rem; 
+            }
+        }
+        
+        /* ------------------------------------- */
+        /* SECTION 3: ECG Loader Styles (New) */
+        /* ------------------------------------- */
+
+        .loader {
+            position: relative;
+            width: 100%;
+            max-width: 550px;
+            height: 206px;
+            background: transparent none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            /* توهج خفيف للقسم بأكمله */
+            box-shadow: 0 0 15px rgba(222, 98, 98, 0.3);
+            border-radius: 5px;
+        }
+
+        .loader svg {
+            position: absolute;
+            width: 100%;
+            max-width: 550px;
+            height: auto;
+        }
+        .loader svg path {
+            stroke-dasharray: var(--dasharray);
+            -webkit-animation: heartRate 5s infinite linear forwards;
+            animation: heartRate 5s infinite linear forwards;
+            stroke: var(--heart-color) !important; /* ضمان استخدام اللون الأحمر */
+        }
+
+        @-webkit-keyframes heartRate {
+            from { stroke-dashoffset: var(--dasharray); }
+            to { stroke-dashoffset: calc(var(--dasharray) * -1px); }
+        }
+        @keyframes heartRate {
+            from { stroke-dashoffset: var(--dasharray); }
+            to { stroke-dashoffset: calc(var(--dasharray) * -1px); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="auth-section" id="authSection">
+        <div class="logo-container">
+            <img src="https://i.postimg.cc/Xvg4YJmS/1763912420677.png" alt="University Logo">
+        </div>
+
+        <h1 class="auth-header">College of Computer Science Information Technology - Batch 22 Press the fingerprint icon</h1>
+
+        <div class="fingerprint-container">
+            <div class="fingerprint-button" id="fingerprintBtn">
+                <svg class="fingerprint-svg" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+                    <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
+                        <path d="M7 3.516A9.004 9.004 0 0 1 20.648 8.5M21 22v-8M3 22V11c0-1.052.18-2.062.512-3"></path>
+                        <path d="M18 22V11.3C18 7.82 15.314 5 12 5s-6 2.82-6 6.3V14m0 8v-4"></path>
+                        <path d="M9 22V11.15C9 9.41 10.343 8 12 8c.865 0 1.645.385 2.193 1M15 22v-8m-3 8v-3.5m0-7.5v3"></path>
+                    </g>
+                </svg>
+                <div class="scan-line"></div>
+                <div class="glitch-overlay-h"></div>
+                <div class="glitch-overlay-v"></div>
+                <div class="glitch-distort"></div>
+                <div class="ripple-effect"></div>
+                <div class="binary-particles">
+                    <span class="particle" style="left: 10%; animation-delay: 0s;">1</span>
+                    <span class="particle" style="left: 30%; animation-delay: -0.2s;">0</span>
+                    <span class="particle" style="left: 50%; animation-delay: -0.4s;">1</span>
+                    <span class="particle" style="left: 70%; animation-delay: -0.6s;">0</span>
+                    <span class="particle" style="left: 90%; animation-delay: -0.8s;">1</span>
+                </div>
+            </div>
+        </div>
+        
+        <p id="status-message" class="status-message">Awaiting Scan...</p>
+    </div>
+    
+    <div class="dashboard-section" id="dashboardSection">
+        <div class="dashboard-image-container">
+            <img src="https://i.postimg.cc/sXFDvqDM/1763910651154.png" alt="Dashboard Banner Image">
+        </div>
+
+        <h1 class="glowing-header">
+            National University of Rabat Information Technology Group 22
+        </h1>
+
+        <div class="loader">
+            <svg
+                xmlns:xlink="http://www.w3.org/1999/xlink"
+                xmlns="http://www.w3.org/2000/svg"
+                width="550"
+                height="210"
+                viewBox="0 0 550 210"
+            >
+                <path
+                    d="m0,130.08h44.51c7.08-3.45,11.54-24.65,19.42-24.81s13.23,22.54,21.03,24.81c10.03,2.92,29.69-14.6,39.91-12.4,4.58.98,9.34,12.36,14.02,12.4,3.54.03,7.25-9.31,10.79-9.17,3.24.13,6.17,7.93,9.17,9.17s9.68-1.48,12.4,0c2.4,1.3,3.45,10.3,5.93,9.17,3.23-1.48,2.82-103.01,8.09-103.01,6.96,0,12.35,137.53,16.72,137.53,3.9,0-.09-36.61,8.49-43.69,3.41-2.81,13.69,1.93,17.66,0,7.17-3.49,11.72-24.71,19.69-25.08,8.62-.4,15.39,22.86,23.73,25.08,8.99,2.38,26.51-12.76,35.6-10.79,5.58,1.21,11.46,15.82,17.12,15.1,3.88-.49,4.87-12.59,8.76-12.94,3.01-.28,5.7,7.46,8.49,8.63s9.75-1.43,12.54,0,4.03,9.39,7.01,9.71c4.98.54,2.64-103.55,8.63-103.55,5.16,0,8.8,111.51,12.94,111.64,5.02.16,5.01-15.2,9.3-17.8s15.02,2.06,19.42,0c7.39-3.46,12.74-25.17,20.9-25.08,8.97.09,13.68,25.85,22.38,28.04,9.17,2.31,25.4-15.93,34.79-14.83,4.95.58,11.31,10.3,16.04,11.87h44.51"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    fill="none"
+                    stroke="#DE6262"
+                ></path>
+            </svg>
+        </div>
+    </div>
+
+    <script>
+        const btn = document.getElementById('fingerprintBtn');
+        const statusMessage = document.getElementById('status-message');
+        const authSection = document.getElementById('authSection');
+        const dashboardSection = document.getElementById('dashboardSection');
+
+        let pressTimer = null;
+        let isPressed = false;
+        const requiredPressTime = 3000; // 3 ثواني
+
+        // دالة يتم استدعاؤها عند النجاح للتبديل بين الأقسام
+        function authenticationSuccess() {
+            // 1. تحديث رسالة الحالة والأنماط
+            statusMessage.classList.remove('status-failure');
+            statusMessage.classList.add('status-success');
+            statusMessage.textContent = 'ACCESS GRANTED. Switching view...';
+            
+            // 2. تطبيق أنماط النجاح النهائية على زر البصمة
+            btn.classList.remove('scanning');
+            btn.style.background = 'var(--glow-color)';
+            btn.style.boxShadow = `0 0 30px var(--glow-color), 0 0 50px var(--glow-color)`;
+            
+            // تشغيل تأثير التموج (ripple) والمسح الضوئي النهائي
+            const ripple = btn.querySelector('.ripple-effect');
+            ripple.style.width = '120px';
+            ripple.style.height = '120px';
+            ripple.style.opacity = '1';
+            ripple.style.animation = 'ripple 0.6s ease-out forwards';
+            ripple.style.transform = 'translate(-50%, -50%)';
+            ripple.style.top = '50%';
+            ripple.style.left = '50%';
+            
+            // إخفاء عناصر المسح الأخرى
+            btn.querySelector('.scan-line').style.opacity = '0';
+            btn.querySelector('.glitch-overlay-h').style.opacity = '0';
+            btn.querySelector('.glitch-overlay-v').style.opacity = '0';
+            btn.querySelector('.glitch-distort').style.opacity = '0';
+            
+            // 3. إخفاء قسم المصادقة وتأخير إظهار الداشبورد
+            setTimeout(() => {
+                // إخفاء قسم المصادقة
+                authSection.style.opacity = '0';
+                authSection.style.transform = 'translateY(-20px)';
+
+                // بعد اكتمال التلاشي (0.5 ثانية)
+                setTimeout(() => {
+                    authSection.style.display = 'none';
+                    
+                    // إظهار قسم الداشبورد
+                    dashboardSection.style.display = 'flex';
+                    // تشغيل انتقال الشفافية لإظهاره بسلاسة
+                    setTimeout(() => {
+                        dashboardSection.style.opacity = '1';
+                    }, 50); 
+                }, 500); // 500ms مطابقة لوقت انتقال CSS
+                
+            }, 1000); // إظهار رسالة النجاح لمدة ثانية قبل بدء الانتقال
+        }
+
+        // دالة تبدأ عملية التحقق الزمني
+        btn.addEventListener('mousedown', (e) => {
+            isPressed = true;
+            statusMessage.classList.remove('status-success', 'status-failure');
+            statusMessage.style.color = 'var(--glow-color)';
+            statusMessage.textContent = 'SCANNING: Hold for 3 seconds...';
+            
+            // إضافة كلاس "scanning" لتفعيل الرسوم المتحركة
+            btn.classList.add('scanning');
+
+            // بدأ المؤقت
+            pressTimer = setTimeout(() => {
+                if (isPressed) {
+                    authenticationSuccess();
+                }
+            }, requiredPressTime);
+        });
+
+        // دالة توقف وتلغي المؤقت عند رفع الضغط
+        btn.addEventListener('mouseup', (e) => {
+            if (isPressed) {
+                isPressed = false;
+                clearTimeout(pressTimer);
+                
+                // إزالة كلاس "scanning" لإيقاف الرسوم المتحركة
+                btn.classList.remove('scanning');
+
+                // إذا لم يتم الضغط لمدة 3 ثوانٍ
+                if (statusMessage.textContent === 'SCANNING: Hold for 3 seconds...') {
+                    statusMessage.classList.add('status-failure');
+                    statusMessage.textContent = 'SCAN FAILED: Release and Press again.';
+                }
+            }
+        });
+
+        // التعامل مع لمس الشاشة للأجهزة المحمولة (Touch Events)
+        btn.addEventListener('touchstart', (e) => {
+            e.preventDefault(); 
+            btn.dispatchEvent(new MouseEvent('mousedown'));
+        });
+
+        btn.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            btn.dispatchEvent(new MouseEvent('mouseup'));
+        });
+    </script>
+</body>
+</html>
